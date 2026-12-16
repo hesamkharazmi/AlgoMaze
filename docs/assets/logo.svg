@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="248" height="64" viewBox="0 0 248 64" role="img" aria-label="AlgoMaze logo">
+  <rect width="248" height="64" rx="12" fill="#FFFFFF"/>
+  <rect x="10.5" y="10.5" width="43" height="43" rx="8" fill="#F6F7F9" stroke="#2563EB" stroke-width="1.5"/>
+  <g fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="square">
+    <path d="M19 21h13"/>
+    <path d="M19 21v14"/>
+    <path d="M28 28h10"/>
+    <path d="M28 28v10"/>
+    <path d="M37 38h6"/>
+    <path d="M33 21v4"/>
+  </g>
+  <circle cx="19" cy="21" r="2.5" fill="#1E8A5B"/>
+  <circle cx="43" cy="38" r="2.5" fill="#C45454"/>
+  <text x="68" y="33" font-family="Inter, 'Segoe UI', sans-serif" font-size="23" font-weight="600" fill="#171A20" letter-spacing="-0.4">AlgoMaze</text>
+  <text x="69" y="48" font-family="Inter, 'Segoe UI', sans-serif" font-size="10" font-weight="500" fill="#8A929E" letter-spacing="0.6">ALGORITHMS, MADE VISIBLE</text>
+</svg>
