@@ -1,0 +1,77 @@
+name: Bug report
+description: Report a reproducible problem with AlgoMaze
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a problem. Please include enough detail to
+        reproduce it. Screenshots and terminal output help.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the observed behavior and what you expected instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Launch the app
+        2. Select ...
+        3. Press ...
+        4. Observe ...
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: AlgoMaze version or commit
+      placeholder: "v1.0.0 or commit hash"
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: "3.12.3"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Ubuntu 24.04, Windows 11, macOS 15"
+    validations:
+      required: true
+
+  - type: input
+    id: pygame
+    attributes:
+      label: Pygame version
+      placeholder: "2.6.1"
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Paste the traceback or terminal output, if any.
+      render: shell
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues before opening this report.
+          required: true
+        - label: I can reproduce this on the latest commit.
+          required: true

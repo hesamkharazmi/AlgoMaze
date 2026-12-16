@@ -1,0 +1,65 @@
+name: Feature request
+description: Suggest a new algorithm, screen, or improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        AlgoMaze favors small, measurable, well-documented additions. Please
+        describe the problem before the solution.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Who benefits, and in what situation?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: Describe the behavior you would like.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Maze generation
+        - Pathfinding
+        - Sorting
+        - Visualization
+        - Benchmarking
+        - Learning content
+        - Documentation
+        - Packaging / tooling
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing algorithms, libraries, or designs you considered.
+
+  - type: textarea
+    id: complexity
+    attributes:
+      label: Complexity and correctness
+      description: |
+        For a new algorithm, state expected time and space complexity, whether
+        it is optimal or complete where applicable, and how it should be tested.
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to open a pull request for this.
+        - label: I can help test the change.
