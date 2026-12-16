@@ -1,0 +1,35 @@
+# Byte-compiled files and caches
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Build output
+build/
+dist/
+
+# Local experiment noise (the curated comprehensive run is committed)
+results/smoke*
+results/exports/
+results/runs/quick-*
+results/charts/quick-*
+
+# Saved user mazes created by the application
+saved_mazes/*.json
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
