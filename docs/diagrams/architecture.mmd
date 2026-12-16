@@ -1,0 +1,18 @@
+flowchart LR
+    seed["Seed"] --> gen["Maze generator"]
+    gen --> model["Maze model"]
+    model --> search["Pathfinding"]
+    model --> render["Maze renderer"]
+    search --> recorder["SearchRecorder"]
+    recorder --> trace["SearchTraceView"]
+    trace --> ui["Pygame screens"]
+    render --> ui
+    values["Input distribution"] --> sort["Sorting algorithm"]
+    sort --> tracer["SortTracer"]
+    tracer --> replay["SortReplay"]
+    replay --> ui
+    search --> bench["Benchmark runner"]
+    sort --> bench
+    bench --> stats["Summaries"]
+    stats --> charts["Matplotlib charts"]
+    stats --> export["CSV / JSON"]

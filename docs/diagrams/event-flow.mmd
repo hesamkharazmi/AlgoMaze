@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant User
+    participant Screen
+    participant Algorithm
+    participant Recorder
+    participant Replay
+    User->>Screen: press Play
+    Screen->>Algorithm: run(maze, record_events=True)
+    Algorithm->>Recorder: discover / update / visit
+    Algorithm->>Recorder: path / done
+    Recorder-->>Screen: immutable event list
+    Screen->>Replay: frame_at(index)
+    Replay-->>Screen: frontier, visited, path, metrics
+    Screen-->>User: rendered frame
+    User->>Screen: step backwards
+    Screen->>Replay: frame_at(index - 1)
+    Replay-->>Screen: previous state
