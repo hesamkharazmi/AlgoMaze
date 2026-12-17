@@ -58,16 +58,16 @@
     <!-- side metrics -->
     <g transform="translate(260 34)">
       <text x="0" y="0" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#8A929E" letter-spacing="0.7">A* · MANHATTAN</text>
-      <text x="0" y="30" font-family="Inter, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#171A20">1,284</text>
-      <text x="0" y="46" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">expanded nodes</text>
-      <text x="0" y="76" font-family="Inter, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#171A20">42</text>
-      <text x="0" y="92" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">path length</text>
-      <text x="0" y="122" font-family="Inter, 'Segoe UI', sans-serif" font-size="26" font-weight="600" fill="#171A20">196</text>
-      <text x="0" y="138" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">weighted cost</text>
+      <text x="0" y="30" font-family="Inter, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#171A20">Expanded nodes</text>
+      <text x="0" y="46" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">visited frontier</text>
+      <text x="0" y="76" font-family="Inter, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#171A20">Path length</text>
+      <text x="0" y="92" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">moves</text>
+      <text x="0" y="122" font-family="Inter, 'Segoe UI', sans-serif" font-size="13" font-weight="500" fill="#171A20">Weighted cost</text>
+      <text x="0" y="138" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">entry weights</text>
       <rect x="0" y="160" width="156" height="1" fill="#E2E5EA"/>
       <text x="0" y="182" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#606874">BFS · DFS · Dijkstra · A*</text>
       <text x="0" y="200" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#606874">5 sorting algorithms</text>
-      <text x="0" y="218" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#606874">23 learning articles</text>
+      <text x="0" y="218" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#606874">24 learning articles</text>
     </g>
 
     <!-- bars -->
@@ -81,7 +81,7 @@
       <rect x="72" y="-18" width="6" height="18" fill="#D4B25A"/>
       <rect x="84" y="-30" width="6" height="30" fill="#63A86B"/>
       <rect x="96" y="-22" width="6" height="22" fill="#A879F5"/>
-      <text x="118" y="-4" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">Measured on real data</text>
+      <text x="118" y="-4" font-family="Inter, 'Segoe UI', sans-serif" font-size="11" font-weight="400" fill="#8A929E">Replay · compare · measure</text>
     </g>
   </g>
 </svg>
