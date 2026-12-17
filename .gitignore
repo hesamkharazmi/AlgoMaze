@@ -18,11 +18,12 @@ env/
 build/
 dist/
 
-# Local experiment noise (the curated comprehensive run is committed)
+# Local experiment noise (the curated comprehensive report is committed
+# under results/comprehensive; raw runs and regenerated charts stay local)
 results/smoke*
 results/exports/
-results/runs/quick-*
-results/charts/quick-*
+results/runs/
+results/charts/
 
 # Saved user mazes created by the application
 saved_mazes/*.json

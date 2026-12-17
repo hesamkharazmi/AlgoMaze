@@ -29,7 +29,6 @@ and A* solve **identical mazes**. Sorting trials derive their seed separately:
 ```text
 seed = seed_base + size * 17 + trial * 101
 ```
-
 Within a trial, every algorithm sorts the **same array**. This paired design
 removes instance-to-instance variation from algorithm comparisons.
 
@@ -39,7 +38,7 @@ removes instance-to-instance variation from algorithm comparisons.
 |---|---|---|
 | Maze sizes | 21, 41 | 15, 31, 51, 101 |
 | Generators | DFS, Prim, obstacles | DFS, Prim, Kruskal, obstacles |
-| Obstacle densities | 0.20, 0.35 | 0.10, 0.20, 0.30, 0.40 |
+| Obstacle densities | 0.20, 0.35 | 0.10, 0.20, 0.30, 0.40, plus 0.45 unrestricted |
 | Pathfinding algorithms | BFS, DFS, Dijkstra, A* | same |
 | A* heuristics | Manhattan, zero | Manhattan, Euclidean, Chebyshev, zero |
 | Weighted modes | unweighted | unweighted and weighted |
@@ -236,7 +235,10 @@ from the report object, not from hand-written numbers.
   (uniform 1–9), not every possible weighted graph.
 - **Obstacle generation is not independent of guarantee mode.** Guaranteed mode
   rejects obstacles that disconnect the maze, so the realized density can be
-  lower than requested.
+  lower than requested. The reachability check runs for every candidate
+  obstacle, which is `O(V²)` in the worst case and dominates total wall-clock
+  time for 101×101 guaranteed runs. Search timing itself is measured after
+  generation and is unaffected.
 - **Trial counts are modest.** Quick mode is for exploration, not publication.
   The comprehensive run uses three trials per cell; more trials reduce noise but
   do not eliminate it.

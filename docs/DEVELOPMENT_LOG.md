@@ -162,7 +162,8 @@ These corrections improved both the tests and the documentation.
   Pygame.
 - Wrote model, generation, pathfinding, sorting, trace, benchmarking, utility,
   and UI tests.
-- Final result: **170 passed in 11.78s** (development machine).
+- Final result: **170 passed in 10.75s** (development machine), with **80%**
+  statement coverage (`170 passed in 37.10s` under `--cov=algomaze`).
 - UI tests render all four screens and exercise mode switching, navigation,
   theme toggling, manual movement, sorting playback, and learning search.
 
@@ -175,6 +176,15 @@ These corrections improved both the tests and the documentation.
 - The first comprehensive attempt was launched in the background with a
   120-second command timeout and was terminated at 36%. No partial output was
   written because the script saves at the end. Relaunched with a longer timeout.
+- The final comprehensive run completed in 31.8 minutes: 2,016 search trials
+  and 300 sorting trials across four maze sizes and four generators.
+- Publication exposed two chart problems: the path-cost chart averaged over
+  every obstacle density, and the path-length chart picked whichever generator
+  sorted first. Both now filter to one density/generator explicitly, and the
+  chart titles state the selection.
+- `tools/publish_results.py` now redraws every chart from the stored JSON before
+  copying it, so a chart-code fix cannot silently leave stale images in the
+  documentation.
 - The final comprehensive run and its results are recorded in
   [Benchmark results](BENCHMARK_RESULTS.md).
 
