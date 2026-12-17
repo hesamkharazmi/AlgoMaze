@@ -935,7 +935,19 @@ class DataTable(Widget):
                 value = row.get(column.key, "")
                 color = palette.text
                 if column.key in {"found", "success"}:
-                    color = palette.success if value == "Yes" else palette.danger
+                    if value.endswith("%"):
+                        try:
+                            share = float(value[:-1])
+                        except ValueError:
+                            share = 0.0
+                        if share >= 99.95:
+                            color = palette.success
+                        elif share > 0:
+                            color = palette.warning
+                        else:
+                            color = palette.danger
+                    else:
+                        color = palette.success if value == "Yes" else palette.danger
                 if column.align == "right":
                     draw_text(
                         surface,

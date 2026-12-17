@@ -39,6 +39,13 @@ HEURISTIC_NAMES = {
     "zero": "Zero (Dijkstra)",
 }
 
+GENERATOR_NAMES = {
+    "dfs_backtracker": "DFS backtracking",
+    "prims": "Randomised Prim",
+    "kruskal": "Randomised Kruskal",
+    "random_obstacles": "Random obstacles",
+}
+
 
 def configure_style() -> None:
     """Apply the AlgoMaze chart style and register Inter."""
@@ -229,7 +236,7 @@ def _bar_by_algorithm(
     figure, axis = plt.subplots(figsize=(6.4, 3.6))
     bars = axis.bar(range(len(groups)), values, color=colors, width=0.62)
     axis.set_xticks(range(len(groups)))
-    axis.set_xticklabels(labels, rotation=0)
+    axis.set_xticklabels(labels, rotation=20 if len(groups) > 6 else 0, ha="right" if len(groups) > 6 else "center")
     axis.set_ylabel(ylabel)
     axis.set_title(title, loc="left", pad=18)
     axis.text(
@@ -261,7 +268,7 @@ def chart_runtime_vs_size(
         lambda group: _ms(group.time_ns.mean),
         "Mean runtime (ms)",
         "Search runtime versus maze size",
-        "Perfect mazes, unweighted, A* uses Manhattan; error bars are ±1 SD.",
+        "DFS backtracking mazes, unweighted, A* uses Manhattan; error bars are ±1 SD.",
         output_dir,
         "runtime_vs_size",
     )
@@ -281,7 +288,7 @@ def chart_expanded_vs_size(
         lambda group: group.expanded.mean,
         "Mean expanded nodes",
         "Expanded nodes versus maze size",
-        "Perfect mazes, unweighted; one point per algorithm and size.",
+        "DFS backtracking mazes, unweighted; one point per algorithm and size.",
         output_dir,
         "expanded_vs_size",
     )
@@ -301,7 +308,7 @@ def chart_memory_vs_size(
         lambda group: _kib(group.peak_memory_bytes.mean),
         "Peak traced memory (KiB)",
         "Traced memory versus maze size",
-        "Measured with tracemalloc in separate runs; excludes C allocations.",
+        "DFS backtracking mazes, unweighted; tracemalloc in separate runs; excludes C allocations.",
         output_dir,
         "memory_vs_size",
     )
@@ -403,12 +410,14 @@ def chart_path_cost(
     if not weighted:
         return None
     size = max(group.size for group in weighted)
+    density = 0.2
     filtered = _filter_groups(
         weighted,
         size=size,
         generator="random_obstacles",
         weighted=True,
         guaranteed=True,
+        density=density,
     )
     if not filtered:
         filtered = _filter_groups(
@@ -421,7 +430,7 @@ def chart_path_cost(
         lambda group: group.path_cost.mean,
         "Mean path cost (weight units)",
         "Weighted path cost comparison",
-        f"{size}×{size}, weighted mazes; cost excludes the start cell.",
+        f"{size}×{size}, density {density:.0%}, weighted, guaranteed; cost excludes the start cell.",
         output_dir,
         "path_cost_comparison",
     )
@@ -463,7 +472,7 @@ def chart_astar_heuristics(
         axis.text(
             0,
             1.01,
-            f"{generator.replace('_', ' ')}, {size}×{size}, unweighted; identical maze instances.",
+            f"{GENERATOR_NAMES.get(generator, generator.replace('_', ' '))}, {size}×{size}, unweighted; identical maze instances.",
             transform=axis.transAxes,
             fontsize=8,
             color="#5f6673",
@@ -488,18 +497,25 @@ def chart_success_rate(
         return None
     sizes = sorted({group.size for group in groups})
     size = sizes[-1]
-    filtered = [
+    candidates = [
         group
         for group in groups
-        if group.size == size and group.weighted is False
+        if group.size == size
+        and group.weighted is False
+        and group.guaranteed is not None
     ]
+    # Reachability is a property of the maze, so every search algorithm has the
+    # same success curve.  Plot one representative to keep the legend readable.
+    representative = next(
+        (group.algorithm for group in candidates if group.algorithm == "bfs"),
+        candidates[0].algorithm if candidates else "bfs",
+    )
+    filtered = [group for group in candidates if group.algorithm == representative]
     if not filtered:
         return None
     series: dict[str, list[SearchGroup]] = defaultdict(list)
     for group in filtered:
-        label = _algorithm_label(group)
-        if group.guaranteed is False:
-            label += " · unrestricted"
+        label = "Unrestricted" if group.guaranteed is False else "Guaranteed"
         series[label].append(group)
     figure, axis = plt.subplots(figsize=(6.4, 3.6))
     for label, items in sorted(series.items()):
@@ -510,8 +526,8 @@ def chart_success_rate(
             marker="o",
             markersize=4,
             linewidth=1.5,
-            color=_color(items[0].algorithm, items[0].heuristic),
-            linestyle="--" if items[0].guaranteed is False else "-",
+            color=_color(representative, None),
+            linestyle="--" if label == "Unrestricted" else "-",
             label=label,
         )
     axis.set_xlabel("Obstacle density (%)")
@@ -521,7 +537,8 @@ def chart_success_rate(
     axis.text(
         0,
         1.01,
-        f"{size}×{size}, unweighted; dashed lines are unrestricted obstacle fields.",
+        f"{size}×{size}, unweighted; reachability is a maze property, so one "
+        "algorithm is shown.",
         transform=axis.transAxes,
         fontsize=8,
         color="#5f6673",

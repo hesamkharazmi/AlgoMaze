@@ -14,10 +14,13 @@ from __future__ import annotations
 import json
 import shutil
 import statistics
+import sys
 from collections import defaultdict
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 RUNS = PROJECT_ROOT / "results" / "runs"
 STABLE = PROJECT_ROOT / "results" / "comprehensive"
 CHARTS = PROJECT_ROOT / "docs" / "assets" / "charts"
@@ -48,6 +51,13 @@ def ms(nanoseconds: float) -> str:
     return f"{nanoseconds / 1_000_000:.2f} ms"
 
 
+def duration(nanoseconds: float) -> str:
+    seconds = nanoseconds / 1_000_000_000
+    if seconds >= 60:
+        return f"{seconds / 60:.1f} min"
+    return ms(nanoseconds)
+
+
 def percent(value: float) -> str:
     return f"{value * 100:.1f}%"
 
@@ -72,14 +82,30 @@ def copy_assets(report_path: Path) -> dict[str, Path]:
     if summary_path.exists():
         shutil.copy2(summary_path, STABLE / "summary.csv")
 
-    chart_source = PROJECT_ROOT / "results" / "charts" / stamp
-    copied: dict[str, Path] = {}
-    if chart_source.exists():
-        for source in sorted(chart_source.iterdir()):
-            target = CHARTS / source.name
-            shutil.copy2(source, target)
-            copied[source.stem] = target
-    return copied
+    return rebuild_charts(report_path)
+
+
+def rebuild_charts(report_path: Path) -> dict[str, Path]:
+    """Redraw every chart from the stored JSON so docs and code stay aligned."""
+    from algomaze.benchmarking.charts import generate_all_charts
+    from algomaze.benchmarking.runner import (
+        BenchmarkReport,
+        SearchTrial,
+        SortTrial,
+    )
+
+    payload = json.loads(report_path.read_text())
+    report = BenchmarkReport(
+        label=payload["label"],
+        config=payload["config"],
+        environment=payload["environment"],
+        created_utc=payload["created_utc"],
+        duration_ns=payload["duration_ns"],
+        search_trials=[SearchTrial(**trial) for trial in payload["search_trials"]],
+        sort_trials=[SortTrial(**trial) for trial in payload["sort_trials"]],
+    )
+    generated = generate_all_charts(report, CHARTS)
+    return {name: paths[0] for name, paths in generated.items()}
 
 
 def aggregate(trials, key_fields):
@@ -91,11 +117,10 @@ def aggregate(trials, key_fields):
 
 
 def search_table(trials) -> str:
-    perfect = {"dfs_backtracker", "prims", "kruskal"}
     selected = [
         trial
         for trial in trials
-        if trial.generator in perfect
+        if trial.generator == "dfs_backtracker"
         and trial.weighted is False
         and trial.guaranteed is None
         and (trial.algorithm != "astar" or trial.heuristic == "manhattan")
@@ -124,12 +149,13 @@ def search_table(trials) -> str:
 
 
 def weighted_table(trials) -> str:
-    perfect = {"dfs_backtracker", "prims", "kruskal"}
     selected = [
         trial
         for trial in trials
         if trial.size == 51
-        and trial.generator in perfect
+        and trial.generator == "random_obstacles"
+        and trial.guaranteed is True
+        and abs(trial.density - 0.2) < 1e-9
         and trial.algorithm in {"bfs", "dijkstra"}
     ]
     groups = aggregate(selected, ("algorithm", "weighted"))
@@ -184,12 +210,11 @@ def obstacle_table(trials) -> str:
 
 
 def heuristic_table(trials) -> str:
-    perfect = {"dfs_backtracker", "prims", "kruskal"}
     selected = [
         trial
         for trial in trials
         if trial.size == 51
-        and trial.generator in perfect
+        and trial.generator == "dfs_backtracker"
         and trial.weighted is False
         and trial.algorithm == "astar"
         and trial.guaranteed is None
@@ -223,10 +248,18 @@ def sorting_table(trials) -> str:
                 ms(median([item.time_ns for item in items])),
                 f"{mean([item.comparisons for item in items]):,.0f}",
                 f"{mean([item.swaps for item in items]):,.0f}",
+                f"{mean([item.writes for item in items]):,.0f}",
             ]
         )
     return table(
-        ["n", "Algorithm", "Median time", "Mean comparisons", "Mean swaps"],
+        [
+            "n",
+            "Algorithm",
+            "Median time",
+            "Mean comparisons",
+            "Mean swaps",
+            "Mean writes",
+        ],
         rows,
     )
 
@@ -251,21 +284,22 @@ def distribution_table(trials) -> str:
 
 
 def build_markdown(report: dict, report_path: Path, charts: dict[str, Path]) -> str:
+    from types import SimpleNamespace
+
     environment = report["environment"]
     config = report["config"]
-    search_trials = report["search_trials"]
-    sort_trials = report["sort_trials"]
+    search_trials = [SimpleNamespace(**trial) for trial in report["search_trials"]]
+    sort_trials = [SimpleNamespace(**trial) for trial in report["sort_trials"]]
 
     fastest_search = None
-    perfect = {"dfs_backtracker", "prims", "kruskal"}
     for algorithm in ("bfs", "dfs", "dijkstra", "astar"):
         samples = [
-            trial["time_ns"]
+            trial.time_ns
             for trial in search_trials
-            if trial["generator"] in perfect
-            and trial["weighted"] is False
-            and trial["algorithm"] == algorithm
-            and (algorithm != "astar" or trial["heuristic"] == "manhattan")
+            if trial.generator == "dfs_backtracker"
+            and trial.weighted is False
+            and trial.algorithm == algorithm
+            and (algorithm != "astar" or trial.heuristic == "manhattan")
         ]
         if samples:
             value = median([float(item) for item in samples])
@@ -275,23 +309,31 @@ def build_markdown(report: dict, report_path: Path, charts: dict[str, Path]) -> 
     astar_expanded = {}
     for trial in search_trials:
         if (
-            trial["size"] == 51
-            and trial["generator"] in perfect
-            and trial["weighted"] is False
-            and trial["algorithm"] == "astar"
-            and trial["guaranteed"] is None
+            trial.size == 51
+            and trial.generator == "dfs_backtracker"
+            and trial.weighted is False
+            and trial.algorithm == "astar"
+            and trial.guaranteed is None
         ):
-            astar_expanded.setdefault(trial["heuristic"], []).append(trial["expanded"])
+            astar_expanded.setdefault(trial.heuristic, []).append(trial.expanded)
     best_heuristic = (
         min(astar_expanded, key=lambda name: mean(astar_expanded[name]))
         if astar_expanded
         else None
     )
 
-    random_sort = [trial for trial in sort_trials if trial["distribution"] == "random" and trial["size"] == 1024]
+    random_sort = [
+        trial
+        for trial in sort_trials
+        if trial.distribution == "random" and trial.size == 1024
+    ]
     fastest_sort = None
-    for algorithm in {trial["algorithm"] for trial in random_sort}:
-        samples = [float(trial["time_ns"]) for trial in random_sort if trial["algorithm"] == algorithm]
+    for algorithm in {trial.algorithm for trial in random_sort}:
+        samples = [
+            float(trial.time_ns)
+            for trial in random_sort
+            if trial.algorithm == algorithm
+        ]
         value = median(samples)
         if fastest_sort is None or value < fastest_sort[1]:
             fastest_sort = (algorithm, value)
@@ -326,9 +368,10 @@ def build_markdown(report: dict, report_path: Path, charts: dict[str, Path]) -> 
 
     return f"""# Benchmark results
 
-This page is generated by `tools/publish_results.py` from
+This page is generated by `tools/publish_results.py` from the archived JSON
+report at `results/comprehensive/benchmark.json`, originally written as
 `{report_path.relative_to(PROJECT_ROOT)}`. Every number below comes from that
-JSON report. It is not a mock-up or a hand-written estimate.
+report. It is not a mock-up or a hand-written estimate.
 
 ## Run
 
@@ -340,7 +383,7 @@ JSON report. It is not a mock-up or a hand-written estimate.
 |---|---|
 | Report label | `{report['label']}` |
 | Created (UTC) | `{report['created_utc']}` |
-| Wall-clock duration | {ms(report['duration_ns'])} |
+| Wall-clock duration | {duration(report['duration_ns'])} |
 | Search trials | {len(search_trials):,} |
 | Sorting trials | {len(sort_trials):,} |
 | Trials per cell | {config.get('trials')} |
@@ -357,17 +400,18 @@ JSON report. It is not a mock-up or a hand-written estimate.
 | Total memory | {round((environment.get('total_memory_bytes') or 0) / (1024 ** 3), 1)} GiB |
 | Git commit | `{environment.get('git_commit') or 'not recorded'}` |
 
-## Search: perfect mazes, unweighted
+## Search: DFS backtracking mazes, unweighted
 
-Perfect generators combined (DFS, Prim, Kruskal), Manhattan A*. Values are
-medians or means across all trials in that cell.
+Generator held constant at DFS backtracking; Manhattan A* is one series. Values
+are medians or means across all trials in that cell. The JSON report also
+contains Prim and Kruskal trials, which are not mixed into this table.
 
 {search_table(search_trials)}
 
 ## Search: moves versus cost at 51×51
 
-Perfect mazes, both weighted modes. This is the core demonstration that BFS
-minimises moves while Dijkstra minimises cost.
+Guaranteed obstacle mazes at density 0.20, both weighted modes. Cycles allow BFS
+and Dijkstra to choose different routes, so moves and weighted cost diverge.
 
 {weighted_table(search_trials)}
 
@@ -380,8 +424,8 @@ mode can disconnect it.
 
 ## A* heuristics at 51×51
 
-Perfect mazes, unweighted. Lower expansions mean the heuristic pruned more of
-the search space.
+DFS backtracking mazes, unweighted. Lower expansions mean the heuristic pruned
+more of the search space.
 
 {heuristic_table(search_trials)}
 
@@ -399,12 +443,16 @@ the search space.
 
 ## Observations
 
-- The fastest search by median time across the perfect-maze cells was
+- The fastest search by median time when all DFS maze sizes are pooled was
   **{fastest_search[0] if fastest_search else '—'}** at
-  **{ms(fastest_search[1]) if fastest_search else '—'}**. This mixes sizes, so
+  **{ms(fastest_search[1]) if fastest_search else '—'}**. Pooling mixes sizes;
   use the size-by-size table above for a fair comparison.
-- At 51×51 perfect mazes, the A* heuristic with the fewest mean expansions was
-  **{best_heuristic or '—'}**.
+- At 51×51 DFS mazes, the A* heuristic with the fewest mean expansions was
+  **{best_heuristic or '—'}**. The chart below uses the largest maze, where the
+  three geometric heuristics are close enough that the ordering can change.
+- Merge and insertion sort report zero swaps because they move data with writes
+  and shifts rather than exchanging pairs; compare their write counts and
+  comparisons instead of swaps alone.
 - At n = 1024 random arrays, the fastest sort by median time was
   **{fastest_sort[0] if fastest_sort else '—'}** at
   **{ms(fastest_sort[1]) if fastest_sort else '—'}**.
@@ -431,7 +479,7 @@ In short:
 - `results/comprehensive/benchmark.json` — complete report
 - `results/comprehensive/trials.csv` — one row per trial
 - `results/comprehensive/summary.csv` — grouped summaries
-- `results/charts/{report_path.stem}/` — original charts
+- `docs/assets/charts/` — the same figures shown above, as PNG and SVG
 """
 
 

@@ -2,8 +2,8 @@
 
 The application is rendered headlessly with SDL's dummy driver.  Nothing is
 drawn by hand: every image is a frame of the actual Pygame interface, and the
-benchmark screen is populated from a real JSON report produced by
-``experiments/run_benchmark.py``.
+benchmark screen and documentation charts are populated from a real JSON report
+produced by ``experiments/run_benchmark.py``.
 
 Usage:
     .venv/bin/python tools/capture_assets.py
@@ -31,6 +31,7 @@ from PIL import Image  # noqa: E402
 
 from algomaze.algorithms.pathfinding import breadth_first_search  # noqa: E402
 from algomaze.app import AlgoMazeApp  # noqa: E402
+from algomaze.benchmarking.charts import generate_all_charts  # noqa: E402
 from algomaze.benchmarking.runner import (  # noqa: E402
     BenchmarkReport,
     SearchTrial,
@@ -76,7 +77,7 @@ def latest_report() -> tuple[BenchmarkReport, Path, Path] | None:
         search_trials=[SearchTrial(**trial) for trial in data["search_trials"]],
         sort_trials=[SortTrial(**trial) for trial in data["sort_trials"]],
     )
-    charts_dir = PROJECT_ROOT / "results" / "charts" / path.stem
+    charts_dir = CHARTS
     return report, path, charts_dir
 
 
@@ -89,6 +90,11 @@ def populate_benchmark(app: AlgoMazeApp, view: str, chart: str) -> bool:
     report, json_path, charts_dir = found
     screen = app.screens["benchmark"]
     screen._report = report
+    screen.mode = str(report.config.get("label", report.label))
+    if screen.mode not in {"quick", "comprehensive"}:
+        screen.mode = "comprehensive"
+    screen.trials = int(report.config.get("trials", screen.trials))
+    screen.seed_text = str(report.config.get("seed_base", screen.seed_text))
     screen._charts = {
         png.stem: (png, png.with_suffix(".svg"))
         for png in sorted(charts_dir.glob("*.png"))
@@ -249,27 +255,14 @@ def capture_sorting_gif(app: AlgoMazeApp, path: Path) -> None:
     print(f"wrote {path.relative_to(PROJECT_ROOT)}")
 
 
-def copy_benchmark_charts() -> None:
+def refresh_benchmark_charts() -> None:
+    """Redraw the documentation charts from the latest JSON report."""
     found = latest_report()
     if found is None:
         return
-    _report, _json_path, charts_dir = found
-    selected = (
-        "runtime_vs_size",
-        "expanded_vs_size",
-        "sorting_runtime_vs_size",
-        "performance_vs_density",
-        "astar_heuristic_expanded",
-    )
-    for name in selected:
-        png = charts_dir / f"{name}.png"
-        svg = charts_dir / f"{name}.svg"
-        if png.exists():
-            target = CHARTS / png.name
-            target.write_bytes(png.read_bytes())
-            print(f"copied {target.relative_to(PROJECT_ROOT)}")
-        if svg.exists():
-            (CHARTS / svg.name).write_bytes(svg.read_bytes())
+    report, _json_path, _charts_dir = found
+    charts = generate_all_charts(report, CHARTS)
+    print(f"wrote {len(charts)} chart pairs to {CHARTS.relative_to(PROJECT_ROOT)}")
 
 
 def main() -> int:
@@ -285,11 +278,11 @@ def main() -> int:
         size=(args.width, args.height), headless=True, theme_mode="dark"
     )
     try:
+        refresh_benchmark_charts()
         capture_screens(app)
         if not args.skip_gifs:
             capture_search_gif(app, GIFS / "maze-search.gif")
             capture_sorting_gif(app, GIFS / "bubble-sort.gif")
-        copy_benchmark_charts()
     finally:
         pygame.quit()
     return 0

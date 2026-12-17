@@ -332,25 +332,25 @@ class BenchmarkScreen(Screen):
             return
         if self.view == "search":
             columns = [
-                Column("algorithm", "Algorithm", 104),
-                Column("size", "Maze", 52, "right"),
-                Column("generator", "Generator", 106),
-                Column("mean", "Mean", 68, "right"),
-                Column("median", "Median", 68, "right"),
-                Column("sd", "SD", 56, "right"),
-                Column("expanded", "Expanded", 66, "right"),
-                Column("success", "Success", 62, "right"),
+                Column("algorithm", "Algorithm", 100),
+                Column("size", "Maze", 46, "right"),
+                Column("generator", "Generator", 100),
+                Column("mean", "Mean", 72, "right"),
+                Column("median", "Median", 72, "right"),
+                Column("sd", "SD", 66, "right"),
+                Column("expanded", "Expanded", 62, "right"),
+                Column("success", "Success", 56, "right"),
             ]
         else:
             columns = [
                 Column("algorithm", "Algorithm", 96),
                 Column("size", "n", 40, "right"),
-                Column("distribution", "Distribution", 96),
-                Column("mean", "Mean", 68, "right"),
-                Column("median", "Median", 68, "right"),
-                Column("sd", "SD", 56, "right"),
-                Column("comparisons", "Comparisons", 82, "right"),
-                Column("swaps", "Swaps", 60, "right"),
+                Column("distribution", "Distribution", 88),
+                Column("mean", "Mean", 72, "right"),
+                Column("median", "Median", 72, "right"),
+                Column("sd", "SD", 66, "right"),
+                Column("comparisons", "Comparisons", 78, "right"),
+                Column("swaps", "Swaps", 68, "right"),
             ]
         self._table = DataTable(
             self._table_rect,

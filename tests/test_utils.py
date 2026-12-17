@@ -22,6 +22,7 @@ def test_duration_formatting() -> None:
     assert format_duration_ns(1_500) == "1.5 µs"
     assert format_duration_ns(2_000_000) == "2.00 ms"
     assert format_duration_ns(1_500_000_000) == "1.50 s"
+    assert format_duration_ns(90_000_000_000) == "1.50 min"
 
 
 def test_byte_formatting() -> None:

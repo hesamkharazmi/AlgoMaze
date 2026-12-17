@@ -14,7 +14,9 @@ def format_duration_ns(nanoseconds: int | float | None) -> str:
         return f"{value / 1_000:.1f} µs"
     if value < 1_000_000_000:
         return f"{value / 1_000_000:.2f} ms"
-    return f"{value / 1_000_000_000:.2f} s"
+    if value < 60_000_000_000:
+        return f"{value / 1_000_000_000:.2f} s"
+    return f"{value / 60_000_000_000:.2f} min"
 
 
 def format_bytes(size: int | float | None) -> str:
