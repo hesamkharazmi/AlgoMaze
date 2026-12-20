@@ -1,8 +1,7 @@
 # Benchmark methodology
 
-The Benchmark Laboratory exists to answer questions with **measured** data, not
-with assumptions. This document defines exactly what is run, what is timed, and
-what the numbers do and do not mean.
+This document defines what the benchmark runs, what it times, and how to read
+the numbers.
 
 ## Questions
 
@@ -48,8 +47,8 @@ removes instance-to-instance variation from algorithm comparisons.
 | Sorting distributions | random, sorted, reverse, duplicates | same |
 | Sorting algorithms | all five | all five |
 
-Quick mode is the default because it finishes on an ordinary laptop. The
-comprehensive mode is the published experiment.
+Quick mode is the default because it finishes on an ordinary laptop.
+Comprehensive mode is the published experiment.
 
 ### Repetition
 
@@ -167,7 +166,7 @@ Every report includes:
 - total physical memory (best effort)
 - git commit, when run inside a repository
 
-These fields are essential. A benchmark without them is an anecdote.
+These fields make it possible to tell whether two reports are comparable.
 
 ## Commands
 
@@ -221,7 +220,7 @@ The GUI writes to the same locations from its worker thread.
 Charts use the same algorithm colours as the application. They are generated
 from the report object, not from hand-written numbers.
 
-## Threats to validity
+## Limitations
 
 - **Single machine.** Results describe the machine in the report. CPU caches,
   thermal state, and background processes differ elsewhere.
@@ -233,12 +232,18 @@ from the report object, not from hand-written numbers.
   eight-direction movement.
 - **Weights are random.** Weighted results describe one distribution of weights
   (uniform 1–9), not every possible weighted graph.
+- **Sorting inputs contain duplicates at larger sizes.** Values come from 1–100,
+  so arrays with more than 100 elements repeat values. The "sorted" and
+  "reverse" distributions are sorted random samples, not strictly monotonic
+  sequences of distinct keys; quick sort therefore does not reach its `O(n²)`
+  worst case in this run. The bound still holds for strictly sorted distinct
+  input.
 - **Obstacle generation is not independent of guarantee mode.** Guaranteed mode
   rejects obstacles that disconnect the maze, so the realized density can be
   lower than requested. The reachability check runs for every candidate
-  obstacle, which is `O(V²)` in the worst case and dominates total wall-clock
-  time for 101×101 guaranteed runs. Search timing itself is measured after
-  generation and is unaffected.
+  obstacle, which is `O(V²)` in the worst case and is the main cost of
+  generating guaranteed obstacle fields at 101×101. Search timing itself is
+  measured after generation and is unaffected.
 - **Trial counts are modest.** Quick mode is for exploration, not publication.
   The comprehensive run uses three trials per cell; more trials reduce noise but
   do not eliminate it.
@@ -262,8 +267,8 @@ from the report object, not from hand-written numbers.
 - Increase trials and report confidence intervals.
 - Add CPU-time measurements (`time.process_time_ns`) beside wall time.
 - Measure RSS in a separate process for a whole-application view.
-- Use Property-Based Testing for path invariants on random mazes.
-- Add an 8-direction mode and compare heuristic admissibility.
+- Use property-based tests for path invariants on random mazes.
+- Add an eight-direction mode and compare heuristic admissibility.
 
-These are listed as limitations, not hidden. The current experiment is honest
-about what it measures and careful about how it measures it.
+The current setup is narrow. These points are the main things to keep in mind
+when reading its output.

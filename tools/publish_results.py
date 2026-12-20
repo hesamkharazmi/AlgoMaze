@@ -45,6 +45,31 @@ def mean(values: list[float]) -> float:
     return statistics.fmean(values) if values else 0.0
 
 
+def filtered(trials, **criteria):
+    return [
+        trial
+        for trial in trials
+        if all(getattr(trial, field) == value for field, value in criteria.items())
+    ]
+
+
+def median_time(trials, **criteria):
+    items = filtered(trials, **criteria)
+    return median([float(item.time_ns) for item in items]) if items else None
+
+
+def mean_value(trials, field: str, **criteria):
+    items = filtered(trials, **criteria)
+    return mean([getattr(item, field) for item in items]) if items else None
+
+
+def growth_range(values: list[float]) -> str:
+    if not values:
+        return "—"
+    low, high = min(values), max(values)
+    return f"{low:.0f}–{high:.0f}×"
+
+
 def ms(nanoseconds: float) -> str:
     if nanoseconds < 1_000_000:
         return f"{nanoseconds / 1_000:.1f} µs"
@@ -60,6 +85,24 @@ def duration(nanoseconds: float) -> str:
 
 def percent(value: float) -> str:
     return f"{value * 100:.1f}%"
+
+
+def fmt_ms(value) -> str:
+    return ms(value) if value is not None else "—"
+
+
+def fmt_num(value, digits: int = 1) -> str:
+    return f"{value:,.{digits}f}" if value is not None else "—"
+
+
+def fmt_ratio(value) -> str:
+    return percent(value - 1) if value else "—"
+
+
+def range_ms(values: list[float]) -> str:
+    if not values:
+        return "—"
+    return f"{ms(min(values))}–{ms(max(values))}"
 
 
 def table(headers: list[str], rows: list[list[str]]) -> str:
@@ -291,36 +334,74 @@ def build_markdown(report: dict, report_path: Path, charts: dict[str, Path]) -> 
     search_trials = [SimpleNamespace(**trial) for trial in report["search_trials"]]
     sort_trials = [SimpleNamespace(**trial) for trial in report["sort_trials"]]
 
-    fastest_search = None
-    for algorithm in ("bfs", "dfs", "dijkstra", "astar"):
-        samples = [
-            trial.time_ns
-            for trial in search_trials
-            if trial.generator == "dfs_backtracker"
-            and trial.weighted is False
-            and trial.algorithm == algorithm
-            and (algorithm != "astar" or trial.heuristic == "manhattan")
-        ]
-        if samples:
-            value = median([float(item) for item in samples])
-            if fastest_search is None or value < fastest_search[1]:
-                fastest_search = (algorithm, value)
-
-    astar_expanded = {}
-    for trial in search_trials:
-        if (
-            trial.size == 51
-            and trial.generator == "dfs_backtracker"
-            and trial.weighted is False
-            and trial.algorithm == "astar"
-            and trial.guaranteed is None
-        ):
-            astar_expanded.setdefault(trial.heuristic, []).append(trial.expanded)
-    best_heuristic = (
-        min(astar_expanded, key=lambda name: mean(astar_expanded[name]))
-        if astar_expanded
-        else None
+    dfs51 = dict(
+        size=51, generator="dfs_backtracker", weighted=False, guaranteed=None
     )
+    dfs101 = dict(
+        size=101, generator="dfs_backtracker", weighted=False, guaranteed=None
+    )
+    weighted_obstacles = dict(
+        size=51,
+        generator="random_obstacles",
+        guaranteed=True,
+        density=0.2,
+        weighted=True,
+    )
+
+    bfs51 = median_time(search_trials, algorithm="bfs", **dfs51)
+    astar51 = median_time(
+        search_trials, algorithm="astar", heuristic="manhattan", **dfs51
+    )
+    dijkstra51 = median_time(search_trials, algorithm="dijkstra", **dfs51)
+    bfs_exp51 = mean_value(search_trials, "expanded", algorithm="bfs", **dfs51)
+    astar_exp51 = mean_value(
+        search_trials, "expanded", algorithm="astar", heuristic="manhattan", **dfs51
+    )
+    bfs101 = median_time(search_trials, algorithm="bfs", **dfs101)
+    astar101 = median_time(
+        search_trials, algorithm="astar", heuristic="manhattan", **dfs101
+    )
+    dijkstra101 = median_time(search_trials, algorithm="dijkstra", **dfs101)
+
+    bfs_moves = mean_value(
+        search_trials, "path_length", algorithm="bfs", **weighted_obstacles
+    )
+    bfs_cost = mean_value(
+        search_trials, "path_cost", algorithm="bfs", **weighted_obstacles
+    )
+    dijkstra_moves = mean_value(
+        search_trials, "path_length", algorithm="dijkstra", **weighted_obstacles
+    )
+    dijkstra_cost = mean_value(
+        search_trials, "path_cost", algorithm="dijkstra", **weighted_obstacles
+    )
+
+    sorted512 = dict(size=512, distribution="sorted")
+    bubble_sorted = median_time(sort_trials, algorithm="bubble", **sorted512)
+    insertion_sorted = median_time(
+        sort_trials, algorithm="insertion", **sorted512
+    )
+    quick_sorted = median_time(sort_trials, algorithm="quick", **sorted512)
+    quick_sorted_cmp = mean_value(
+        sort_trials, "comparisons", algorithm="quick", **sorted512
+    )
+    quick_reverse = median_time(
+        sort_trials, size=512, distribution="reverse", algorithm="quick"
+    )
+    worst_distinct_cmp = sorted512["size"] * (sorted512["size"] - 1) // 2
+    selection_times = [
+        value
+        for value in (
+            median_time(
+                sort_trials,
+                size=512,
+                distribution=distribution,
+                algorithm="selection",
+            )
+            for distribution in ("random", "sorted", "reverse", "duplicates")
+        )
+        if value is not None
+    ]
 
     random_sort = [
         trial
@@ -337,6 +418,35 @@ def build_markdown(report: dict, report_path: Path, charts: dict[str, Path]) -> 
         value = median(samples)
         if fastest_sort is None or value < fastest_sort[1]:
             fastest_sort = (algorithm, value)
+
+    quadratic_growth = []
+    nlogn_growth = []
+    for algorithm in ("bubble", "insertion", "selection", "quick", "merge"):
+        small = median_time(
+            sort_trials, size=64, distribution="random", algorithm=algorithm
+        )
+        large = median_time(
+            sort_trials, size=1024, distribution="random", algorithm=algorithm
+        )
+        if small and large:
+            ratio = large / small
+            if algorithm in {"bubble", "insertion", "selection"}:
+                quadratic_growth.append(ratio)
+            else:
+                nlogn_growth.append(ratio)
+
+    manhattan51 = mean_value(
+        search_trials, "expanded", algorithm="astar", heuristic="manhattan", **dfs51
+    )
+    zero51 = mean_value(
+        search_trials, "expanded", algorithm="astar", heuristic="zero", **dfs51
+    )
+    manhattan101 = mean_value(
+        search_trials, "expanded", algorithm="astar", heuristic="manhattan", **dfs101
+    )
+    zero101 = mean_value(
+        search_trials, "expanded", algorithm="astar", heuristic="zero", **dfs101
+    )
 
     chart_section = []
     titles = {
@@ -370,8 +480,8 @@ def build_markdown(report: dict, report_path: Path, charts: dict[str, Path]) -> 
 
 This page is generated by `tools/publish_results.py` from the archived JSON
 report at `results/comprehensive/benchmark.json`, originally written as
-`{report_path.relative_to(PROJECT_ROOT)}`. Every number below comes from that
-report. It is not a mock-up or a hand-written estimate.
+`{report_path.relative_to(PROJECT_ROOT)}`. The tables and charts below are
+derived from that report.
 
 ## Run
 
@@ -443,23 +553,37 @@ more of the search space.
 
 ## Observations
 
-- The fastest search by median time when all DFS maze sizes are pooled was
-  **{fastest_search[0] if fastest_search else '—'}** at
-  **{ms(fastest_search[1]) if fastest_search else '—'}**. Pooling mixes sizes;
-  use the size-by-size table above for a fair comparison.
-- At 51×51 DFS mazes, the A* heuristic with the fewest mean expansions was
-  **{best_heuristic or '—'}**. The chart below uses the largest maze, where the
-  three geometric heuristics are close enough that the ordering can change.
-- Merge and insertion sort report zero swaps because they move data with writes
-  and shifts rather than exchanging pairs; compare their write counts and
-  comparisons instead of swaps alone.
-- At n = 1024 random arrays, the fastest sort by median time was
-  **{fastest_sort[0] if fastest_sort else '—'}** at
-  **{ms(fastest_sort[1]) if fastest_sort else '—'}**.
-- BFS minimises moves, while Dijkstra can choose a longer route with lower
-  weighted cost. The two metrics must not be conflated.
-- A* is not guaranteed to expand fewer nodes than Dijkstra on every instance;
-  the heuristic comparison table shows the measured outcome for this run.
+- On the 51×51 DFS mazes, BFS had the lowest median time
+  (**{fmt_ms(bfs51)}**) even though A* expanded fewer nodes
+  (**{fmt_num(astar_exp51, 0)}** vs **{fmt_num(bfs_exp51, 0)}**). At 101×101
+  the same pattern held: BFS **{fmt_ms(bfs101)}**, A* **{fmt_ms(astar101)}**,
+  Dijkstra **{fmt_ms(dijkstra101)}**. The heap and heuristic calls cost more
+  than the expansions they save on these unweighted mazes.
+- On the weighted 51×51 obstacle mazes, BFS found the shorter route in moves
+  (**{fmt_num(bfs_moves)}** vs **{fmt_num(dijkstra_moves)}**) but the more
+  expensive one in cost (**{fmt_num(bfs_cost)}** vs
+  **{fmt_num(dijkstra_cost)}**). BFS optimises moves; Dijkstra optimises cost.
+- At n = 1024 random arrays, **{fastest_sort[0] if fastest_sort else '—'}** had
+  the lowest median time
+  (**{fmt_ms(fastest_sort[1] if fastest_sort else None)}**). From n = 64 to
+  n = 1024, the quadratic sorts grew by roughly
+  **{growth_range(quadratic_growth)}**, while quick and merge grew by roughly
+  **{growth_range(nlogn_growth)}**.
+- Distribution changes the ranking. At n = 512 sorted input, bubble took
+  **{fmt_ms(bubble_sorted)}** and insertion **{fmt_ms(insertion_sorted)}**,
+  while quick took **{fmt_ms(quick_sorted)}**. The sorted input is drawn from
+  1–100 and still contains duplicates, so quick used
+  **{fmt_num(quick_sorted_cmp, 0)}** comparisons on average rather than the
+  **{fmt_num(worst_distinct_cmp, 0)}** a strictly increasing distinct array
+  would require. On reverse input quick took **{fmt_ms(quick_reverse)}**.
+  Selection stayed between **{range_ms(selection_times)}** across the four
+  distributions because its comparison count does not depend on order.
+- Manhattan expanded the fewest nodes of the four heuristics at both 51×51
+  (**{fmt_num(manhattan51, 0)}**) and 101×101
+  (**{fmt_num(manhattan101, 0)}**). The zero heuristic expanded about
+  **{fmt_ratio(zero51 / manhattan51 if manhattan51 else None)}** more at 51×51
+  and **{fmt_ratio(zero101 / manhattan101 if manhattan101 else None)}** more at
+  101×101; the geometric heuristics were close.
 
 ## Limitations
 
