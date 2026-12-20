@@ -3,8 +3,8 @@
 AlgoMaze is a desktop application with one hard rule: **algorithms never import
 Pygame**. Search, generation, and sorting code operate on plain Python objects
 and record optional events. The interface replays those events. The benchmark
-runner consumes the same algorithms without a window. This separation is what
-makes the project testable, benchmarkable, and honest about what it measures.
+runner consumes the same algorithms without a window. This separation keeps the
+implementation, the animation, and the measurements consistent.
 
 ![Architecture diagram](assets/architecture.svg)
 
@@ -18,7 +18,7 @@ makes the project testable, benchmarkable, and honest about what it measures.
 | Interface | `algomaze.ui` | Theme, widgets, screens | Visualisation, algorithms (for labels only), Pygame |
 | Application | `algomaze.app` | Window, navigation, global shortcuts | UI |
 | Benchmarking | `algomaze.benchmarking` | Headless experiments, statistics, exports, charts | Algorithms, core, Matplotlib |
-| Learning | `algomaze.learning` | Structured articles rendered by the UI and docs | Standard library |
+| Learning | `algomaze.learning` | Structured articles rendered by the UI | Standard library |
 | Utilities | `algomaze.utils` | Formatting, seeds, timing, memory, environment | Standard library |
 
 Dependencies point downwards. `benchmarking` and `visualization` are siblings:
@@ -189,7 +189,7 @@ The interface uses a custom widget system rather than a GUI toolkit:
 - Tooltips and focus rings are drawn by the host, above the screen.
 
 This keeps the visual language consistent and avoids a dependency that would
-not match the intended Linear/Raycast-inspired design.
+not match the intended restrained design.
 
 ## Application shell
 
@@ -320,4 +320,4 @@ are generated from the registries.
 
 - [Algorithms](ALGORITHMS.md) for pseudocode and complexity.
 - [Benchmark methodology](BENCHMARK_METHODOLOGY.md) for measurement details.
-- [Development log](DEVELOPMENT_LOG.md) for the build history and known issues.
+- [Changelog](../CHANGELOG.md) for the release summary and known limitations.

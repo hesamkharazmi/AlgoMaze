@@ -1,7 +1,8 @@
 # Contributing to AlgoMaze
 
-Thanks for considering a contribution. The project values correctness,
-measurable claims, and clear explanations over volume.
+Thanks for considering a contribution. Changes should preserve the separation
+between algorithms and the interface, use the shared counters, and include
+tests.
 
 ## Development setup
 
@@ -27,8 +28,9 @@ On Windows, activate with `.venv\Scripts\activate`.
    shared recorder/tracer. Do not add a second counting scheme.
 3. **Tests come with behavior.** A bug fix needs a regression test. A new
    algorithm needs correctness and edge-case tests.
-4. **No invented evidence.** Do not add benchmark numbers, screenshots, coverage
-   percentages, star counts, or citations that were not produced or verified.
+4. **Report only measurements you actually ran.** Do not add benchmark numbers,
+   screenshots, coverage percentages, star counts, or citations that were not
+   produced or verified.
 5. **Keep files focused.** Prefer a new module over growing a screen past its
    responsibility.
 6. **Respect the design language.** Use theme tokens. No gradients,
@@ -77,7 +79,8 @@ On Windows, activate with `.venv\Scripts\activate`.
 - Use the paired design: identical mazes/arrays within a trial.
 - Keep raw trials, not just summaries.
 - Record the command, seed, commit, and environment with published results.
-- State limitations. A single run is an anecdote.
+- State the limitations. A single run is not enough to establish a general
+  ranking.
 
 ## Documentation style
 

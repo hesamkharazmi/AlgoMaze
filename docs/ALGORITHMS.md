@@ -2,8 +2,8 @@
 
 This document describes what each algorithm does, how it is implemented in
 AlgoMaze, and what the interface is actually showing. Complexity statements use
-`V` for passable cells and `E` for open passages. For a grid, `E` is at most
-`4V`, so search is `O(V)` in practice.
+`V` for passable cells and `E` for open passages. For a grid, `E` is `O(V)`, so
+search is linear in the number of cells apart from the heap factor.
 
 All algorithms are implemented from scratch with the Python standard library.
 They never import Pygame.
@@ -84,8 +84,9 @@ Start with a fully open grid and block a requested fraction of cells.
 - `guaranteed_solvable=False`: place obstacles without checks. Mazes may be
   unsolvable or contain isolated regions. This mode exists so the interface can
   demonstrate the difference between *no path* and *a longer path*.
-- Time `O(V)` per candidate in the guaranteed mode in the worst case; acceptable
-  for the sizes in the application.
+- Each reachability check costs `O(V)` and up to `O(V)` candidates are tested, so
+  the guaranteed mode is `O(V²)` in the worst case. That is acceptable for the
+  sizes in the application; search timing excludes generation.
 - Produces cycles, unlike the perfect generators.
 
 ### Perfect mazes versus obstacle fields
@@ -109,7 +110,8 @@ its weight.
 ### Breadth-first search (BFS)
 
 FIFO queue. The first time a cell is discovered is via a path with the fewest
-edges, so BFS is optimal for **unweighted** movement.
+edges, so BFS is optimal in moves. On an unweighted maze, moves and cost
+coincide; on a weighted maze, BFS still ignores the weights.
 
 ```text
 queue = deque([start])
@@ -182,13 +184,17 @@ AlgoMaze implements four heuristics on a four-directional grid:
 
 Because every cell weight is at least 1, the step cost is at least 1, so these
 heuristics never overestimate the true remaining cost on a four-directional
-grid. They are therefore admissible, and A* returns an optimal path.
+grid. They are therefore admissible. They are also consistent: moving one cell
+changes each estimate by at most 1 while adding at least 1 to the path cost.
+With a consistent heuristic and the `finalized` set in the implementation, each
+cell is expanded once and A* returns an optimal path. The worst-case time is the
+same as Dijkstra's, `O((V + E) log V)`.
 
 A* is not automatically faster in every case. On a completely open grid from
 one corner to the opposite corner, every cell lies on some shortest path and
 Manhattan A* can expand almost the whole grid. In a perfect maze with winding
-corridors, the heuristic prunes substantially. The benchmark charts show both
-effects rather than assuming a single story.
+corridors, the heuristic prunes more. The benchmark measures the heuristics on
+the generated mazes rather than assuming one outcome.
 
 ## Search metrics
 
@@ -219,9 +225,8 @@ Counting rules:
 - **Swap:** one exchange of two positions. A swap counts as two writes.
 - **Write:** one assignment into the array.
 
-These definitions make algorithms comparable without pretending that a merge
-sort performs swaps. Merge sort reports writes, not swaps, because it copies
-values into a temporary buffer and back.
+These definitions apply to every algorithm. Merge sort reports writes, not
+swaps, because it copies values into a temporary buffer and back.
 
 ### Bubble sort
 
@@ -261,21 +266,28 @@ Split the array in half, sort each half, then merge.
 
 Partition around the last element (Lomuto scheme), then sort both sides.
 
-- Average `O(n log n)`, worst `O(n²)` on already sorted input with this pivot.
-- Space `O(log n)` stack on average.
+- Average `O(n log n)`, worst `O(n²)` on strictly increasing or decreasing input
+  with distinct keys and this pivot.
+- Space `O(log n)` stack. The implementation recurses into the smaller side
+  first and loops on the larger side, so stack depth stays logarithmic even when
+  the running time is quadratic.
 - Not stable, in-place.
-- The implementation recurses into the smaller side first and loops on the
-  larger side, keeping stack depth bounded even in the worst case.
 
 ### Distribution effects
 
 | Distribution | Expected effect |
 |---|---|
 | Random | Typical average case for all algorithms |
-| Sorted | Bubble and insertion are linear; quick sort is quadratic with a last-element pivot |
-| Reverse | Insertion and bubble do maximum work; quick sort is also quadratic |
+| Sorted | Bubble and insertion are linear; quick sort is quadratic only with distinct keys, because equal elements split the partition |
+| Reverse | Insertion and bubble do maximum work; quick sort is also quadratic with distinct keys |
 | Nearly sorted | Insertion is close to linear; others do not gain as much |
-| Duplicate-heavy | Comparisons still occur, but swaps may drop; stability becomes visible |
+| Duplicate-heavy | Comparisons still occur, but swaps may drop; duplicate keys change quick sort's partition balance |
+
+The application generates distributions from integers between 1 and 100, so
+arrays larger than 100 contain duplicates. The "sorted" and "reverse" inputs are
+sorted random samples, not strictly monotonic sequences of distinct keys. The
+theoretical worst case for quick sort still exists, but the default inputs do
+not always reach it. The benchmark illustrates the difference.
 
 ## Why these algorithms
 

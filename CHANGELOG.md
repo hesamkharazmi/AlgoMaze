@@ -44,14 +44,14 @@ All notable changes to AlgoMaze are documented here. The format follows
 - Custom widget system: buttons, icon buttons, checkboxes, segmented controls,
   selects, sliders, toggles, steppers, text inputs, data tables, scroll areas,
   and progress bars.
-- Maze save and load with a versioned JSON schema.
+- Maze persistence with a versioned JSON schema: save in the interface, load
+  through `Maze.load()`.
 - Headless test suite covering model, generation, pathfinding, sorting, replay,
   statistics, exports, charts, and all four screens.
-- Documentation: architecture, algorithms, benchmark methodology, learning
-  guide, development log, Python fundamentals, data structures, graph theory,
-  pathfinding, sorting, time complexity, learning roadmap, and research report.
-- Real screenshots, GIFs, SVG logo/banner/architecture diagram, and measured
-  benchmark charts.
+- Documentation: getting started, architecture, algorithms, benchmark
+  methodology, and the measured benchmark results.
+- Application screenshots, GIF demos, SVG logo and architecture diagram, and
+  measured benchmark charts.
 - Packaging metadata, requirements files, Makefile, CI workflow, issue
   templates, pull request template, MIT license, and contribution guide.
 

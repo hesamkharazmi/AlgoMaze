@@ -1,6 +1,6 @@
 # Results
 
-This directory contains measured output, not illustrative data.
+This directory contains the benchmark reports used in the documentation.
 
 ## Layout
 
@@ -17,9 +17,10 @@ results/
 
 ## What is committed
 
-- The comprehensive run used by the README and documentation
-- The charts generated from that run
-- No smoke tests, ad-hoc exports, or partial runs
+- The comprehensive run used by the documentation
+- The charts derived from that run, under `docs/assets/charts/`
+- Only the curated report and its tables; raw runs, regenerated charts, and
+  GUI exports stay local
 
 ## Reproducing
 

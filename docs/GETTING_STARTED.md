@@ -92,7 +92,8 @@ experiment executes in a background thread; the window stays responsive. Results
 are written to `results/runs/` and charts to `results/charts/`. Export buttons
 write additional copies under `results/exports/`.
 
-Quick mode is the default. Comprehensive mode can take several minutes.
+Quick mode is the default. Comprehensive mode took about 32 minutes on the
+machine used for the published run.
 
 ### 4. Learning Center
 
@@ -228,8 +229,8 @@ Cancel button that stops after the current trial.
 
 That is normal on a shared machine. Compare medians, close background
 applications, and increase trials. Read
-[Benchmark methodology](BENCHMARK_METHODOLOGY.md) for the full list of threats
-to validity.
+[Benchmark methodology](BENCHMARK_METHODOLOGY.md) for the full list of
+limitations.
 
 ### `pygame.error: video system not initialized`
 
@@ -253,7 +254,8 @@ saved_mazes/            user-created mazes
 
 ## Next steps
 
-- Read [Learning guide](LEARNING_GUIDE.md) for a structured path through the
-  concepts.
+- Open the Learning Center in the application for the 24 short articles.
 - Read [Architecture](ARCHITECTURE.md) before changing the code.
-- Read [Benchmark methodology](BENCHMARK_METHODOLOGY.md) before quoting a number.
+- Read [Algorithms](ALGORITHMS.md) for pseudocode and complexity.
+- Read [Benchmark methodology](BENCHMARK_METHODOLOGY.md) before quoting a
+  number.
