@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "algomaze"
 version = "1.0.0"
-description = "An educational maze generation, pathfinding, sorting, and benchmarking laboratory built with Pygame."
+description = "A Pygame desktop application for maze generation, pathfinding, sorting, and benchmarking."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

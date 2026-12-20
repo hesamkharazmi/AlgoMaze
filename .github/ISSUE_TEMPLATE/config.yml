@@ -1,5 +1,5 @@
-blank_issues_enabled: false
+blank_issues_enabled: true
 contact_links:
-  - name: Question or discussion
-    url: https://github.com/
-    about: Open a discussion on the repository instead of an issue.
+  - name: Questions about usage or results
+    url: https://github.com/hesamkharazmi/AlgoMaze/issues
+    about: Open an issue and describe the question, including the relevant seed or benchmark setup.

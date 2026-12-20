@@ -6,8 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        AlgoMaze favors small, measurable, well-documented additions. Please
-        describe the problem before the solution.
+        Please describe the problem before the proposed solution. Small,
+        focused additions are easiest to review.
 
   - type: textarea
     id: problem

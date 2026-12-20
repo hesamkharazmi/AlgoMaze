@@ -21,7 +21,7 @@ Describe the change and the problem it solves.
 - [ ] New behavior is covered by tests.
 - [ ] `python -m pytest` passes locally.
 - [ ] Documentation is updated, including complexity and limitations.
-- [ ] No benchmark numbers, screenshots, or coverage percentages are invented.
+- [ ] Benchmark numbers, screenshots, and coverage percentages come from actual runs.
 - [ ] If results are included, the command, seed, and environment are recorded.
 
 ## Algorithm changes
@@ -37,7 +37,7 @@ For a new algorithm, include:
 ## Screenshots
 
 If the change is visual, include a before/after screenshot captured from the
-real application, not a mock-up.
+running application.
 
 ## Testing
 
